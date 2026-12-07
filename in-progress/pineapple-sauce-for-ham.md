@@ -1,18 +1,24 @@
 # Pineapple sauce for ham
 
+
 ## Ingredients
 
-* 1 can pineapple, about 390g / 12oz drained weight
-* 1 cup sugar
+* 1 can pineapple, about 390g / 12oz drained weight, likely 16oz / ~500g canned weight 
+    * note from 2026: next time try to find pineapple canned in juice, not syrup, and don't add all the juice
+* 1/2 cup sugar
     * brown sugar makes the sauce brown, so stick to white?
-* pinch of cinnamon, optional
+* 0.25 tsp cinnamon
+* 1 Tbsp cornstarch slurry (if using potato starch, add it at the end instead)
+* 0.25 tsp salt
+* 1 Tbsp lime/lemon juice (from half a seedless vietnamese lime, golf ball sized)
+* 1 Tbsp dijon (skipped in 2026, instead i used some spices and stuff from below)
 
 ## Directions
 
 1. cut fine or blend
 2. cook with sugar
 3. drain
-4. add cinnamon
+4. add cinnamon (and salt, dijon)
 5. optional splash of white wine
 
 ---
@@ -76,9 +82,17 @@ From Australian Woolworth's mag, Dec-2010
 
 For leftovers, to store ham on the bone:
 
-1. Wrap it loosely with a clean tea towel (or cotton sheet) which has been rinsed in water and vinegar.  (Be sure to
-   wring out excess liquid).
+1. Wrap it loosely with a clean tea towel (or cotton sheet) which has been rinsed in water and vinegar.
+   (Be sure to wring out excess liquid).
 2. Store in the refrigerator with plenty of room as the air must be able to circulate around the ham.
 3. Change the tea towel every day.
 4. Once opened, do not store ham in its original packaging.
 5. Stored properly, the ham will last for up to 2 weeks, without having to freeze it.
+
+
+### Notes about choice of ham
+
+* the small hams (2.5kg) seem softer and juicier than the big hams (5kg), and are easier to manage in the fridge
+  * [Delicato Virginia Semi Bone-in Ham](https://www.fairprice.com.sg/product/delicato-virginia-semi-bone-in-ham-cash-and-carry-2-5kg-13240729)
+  * also deboning it is much easier, as it's somehow missing the annoying bone
+* just cut up the ham and store it without the bone, freeze the bone for soup
