@@ -1,0 +1,13 @@
+# Conda env for the chocolate-mold volume analysis (separate from the `recipes` site env).
+# Recreate:  conda env create -f chocolate-molds/environment.yml
+# Versions that were verified to work on 2026-12-11 are pinned below.
+name: chocolate-molds
+channels:
+  - defaults
+dependencies:
+  - python=3.12
+  - numpy=2.5.4
+  - scipy=1.18.1
+  - matplotlib=3.11.1
+  - opencv=4.14.0
+  - pillow=13.0.0

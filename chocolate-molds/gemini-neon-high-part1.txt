@@ -1,0 +1,242 @@
+Here is a complete, self-contained handoff package for a fresh session. Just upload **`input_file_0.jpeg`** along with the summary and Python script below.
+
+---
+
+### 1. Session Handoff Summary (Copy-Paste Context)
+
+- **Original Image:** `input_file_0.jpeg` (`960 × 1280` px), shot from roughly above the bottom-left ruler intersection.
+- **Physical Ground Truth (user caliper measurements):**
+  - **Both polycarbonate molds:** identical outer dimensions **`274.0 mm × 135.0 mm`**, total height **`24.5 mm`**, lying flat and touching along the long edge (combined top-plane footprint = **`274.0 mm × 270.0 mm`** at `z = 24.5 mm`).
+    - Top mold (`Y = 0..135 mm`): **Leaf mold**, `3 × 5 = 15` cavities, cavity depth **`~14.0 mm`**.
+    - Bottom mold (`Y = 135..270 mm`): **Rectangle mold**, `3 × 10 = 30` cavities, cavity depth **`17.5 mm`**.
+  - **Rectangle cavity (caliper ground truth):**
+    - Top opening (`z = 24.5 mm` flat face): **`20.4 mm × 34.6 mm`**
+    - Bottom (`17.5 mm` deep): **`18.0 mm × 32.4 mm`** (taper `~1.15 mm/side`, `~3.8°` draft angle)
+- **Perspective Calibration Note:**
+  - The rulers lie on the table (`z = 0`), while the cavity openings lie on the flat top plane (`z = 24.5 mm`). Rectifying directly to the `z = 24.5 mm` top plane (locked to the `274 × 135 mm` mold borders + the 16 caliper-exact corners of the 4 outer rectangular cavities) eliminates both perspective skew and elevation parallax.
+  - Calibration check on the rectangle mold confirmed that the **true physical cavity opening** sits at the **crisp inner edge of the bright white polycarbonate rim**.
+- **Extracted 2D Leaf Opening (polar-averaged over the 6 nearest cavities to minimize viewing-angle wall blur):**
+  - **2D Area:** **`1,271 mm²`** (`12.71 cm²`) | **Perimeter:** **`129.7 mm`**
+  - **Axis-aligned bounding box:** **`46.6 × 35.6 mm`**
+  - **Tip-to-base length × max perpendicular width:** **`47.9 × 36.7 mm`**
+- **Next Steps for the New Session:**
+  1. *(Optional)* Fine-tune any residual sub-millimeter tweak to `TOP_QUAD_PX` or the leaf contour if desired.
+  2. Compute exact 3D **total volume**, **shell volume** (`t = 1.0, 1.5, 2.0 mm`, closed shell including bottom cap), and **filling volume** (per chocolate and per full mold of 15 leaves / 30 rectangles), assuming a simple extrusion with a `1–2 mm` top-edge fillet (plus an optional check with realistic draft/taper on the leaf matching the rectangle's `~3.8°` draft).
+
+---
+
+### 2. Self-Contained Python Script (`mold_handoff.py`)
+
+```python
+"""
+Chocolate Mold Perspective Rectification, Calibrated Geometry, and 2D Shape Handoff
+===================================================================================
+Input image: 'input_file_0.jpeg' (960 x 1280 px)
+
+Coordinate system for the rectified TOP SURFACE PLANE (z = 24.5 mm):
+  - X in [0.0, 274.0] mm  (left-to-right along the 27.4 cm mold length)
+  - Y in [0.0, 135.0] mm  -> Leaf Mold      (3 rows x 5 cols = 15 cavities)
+  - Y in [135.0, 270.0] mm -> Rectangle Mold (3 rows x 10 cols = 30 cavities)
+  - Both molds touch at Y = 135.0 mm.
+"""
+
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.optimize import least_squares
+from scipy.ndimage import gaussian_filter, distance_transform_edt
+
+# ==============================================================================
+# 1. PHYSICAL GROUND TRUTH (CALIPER-MEASURED)
+# ==============================================================================
+MOLD_L_MM = 274.0         # Each mold length (X)
+MOLD_W_MM = 135.0         # Each mold width (Y)
+MOLD_H_MM = 24.5          # Total height of polycarbonate mold above table
+
+RECT_TOP_W_MM = 20.4      # Rectangle cavity opening width (X)
+RECT_TOP_L_MM = 34.6      # Rectangle cavity opening length (Y)
+RECT_BOT_W_MM = 18.0      # Rectangle cavity bottom width (X) at depth 17.5 mm
+RECT_BOT_L_MM = 32.4      # Rectangle cavity bottom length (Y) at depth 17.5 mm
+RECT_DEPTH_MM = 17.5      # Rectangle cavity depth
+
+LEAF_DEPTH_MM = 14.0      # Leaf cavity depth (approximate)
+
+# ==============================================================================
+# 2. CALIBRATED TOP-SURFACE PERSPECTIVE WARP (z = 24.5 mm)
+# ==============================================================================
+# World coordinates (mm) of the combined 274 x 270 mm top-surface outer corners:
+WORLD_BOX_MM = np.array([
+    [0.0,       0.0],             # TL (Leaf mold top-left)
+    [MOLD_L_MM, 0.0],             # TR (Leaf mold top-right)
+    [MOLD_L_MM, 2.0 * MOLD_W_MM], # BR (Rect mold bottom-right)
+    [0.0,       2.0 * MOLD_W_MM], # BL (Rect mold bottom-left)
+], dtype=np.float64)
+
+# Pre-optimized pixel coordinates [x, y] in input_file_0.jpeg corresponding to WORLD_BOX_MM.
+# Obtained via joint Levenberg-Marquardt fit to the 16 caliper-exact corner vertices of
+# Rect R1C1, R1C10, R3C1, R3C10 + the outer mold borders (mean corner residual ~0.5 mm).
+TOP_QUAD_PX = np.array([
+    [302.534, 280.088],  # TL -> (0, 0) mm
+    [841.380, 374.116],  # TR -> (274, 0) mm
+    [812.463, 906.659],  # BR -> (274, 270) mm
+    [220.019, 859.075],  # BL -> (0, 270) mm
+], dtype=np.float64)
+
+# Raw image control points used to derive TOP_QUAD_PX (kept here in case you want to
+# re-optimize or tweak weights in the new session):
+RAW_RECT_CORNER_CAVITIES_PX = {
+    # (row_idx, col_idx): [TL, TR, BR, BL] of the crisp inner opening rim in original px
+    (0, 0): np.array([[273.5, 577.0], [319.5, 583.5], [308.5, 656.5], [263.0, 650.0]]),
+    (0, 9): np.array([[774.5, 640.5], [813.5, 645.0], [810.0, 713.5], [770.5, 709.5]]),
+    (2, 0): np.array([[245.5, 764.0], [293.0, 768.5], [282.0, 845.5], [234.5, 841.0]]),
+    (2, 9): np.array([[764.5, 813.0], [805.0, 816.5], [801.5, 888.5], [761.0, 885.5]]),
+}
+
+RAW_MOLD_EDGE_CONSTRAINTS = [
+    # (axis: 0=X or 1=Y, target_mm, Nx2 image_pts_px, weight)
+    (1,   0.0, np.array([[320, 281.5], [500, 312.5], [650, 338.5], [805, 365.5]]), 2.0),  # Leaf top
+    (1, 135.0, np.array([[280, 560.5], [480, 589.0], [630, 608.5], [780, 627.5], [810, 631.5]]), 1.5),  # Seam
+    (1, 270.0, np.array([[240, 860.0], [480, 878.5], [630, 891.0], [760, 902.0], [800, 905.5]]), 1.5),  # Rect bot
+    (0,   0.0, np.array([[260.0, 580], [248.5, 660], [234.0, 760], [222.5, 845]]), 1.5),  # Rect left
+    (0, 274.0, np.array([[826.5, 650], [822.5, 740], [819.5, 800], [815.5, 890]]), 1.5),  # Rect right
+    (0,   0.0, np.array([[296.5, 300], [285.5, 400], [272.0, 505]]), 0.8),                # Leaf left
+    (0, 274.0, np.array([[836.5, 395], [831.5, 450], [827.5, 570], [826.0, 610]]), 0.8),  # Leaf right
+]
+
+# ==============================================================================
+# 3. CALIBRATED CAVITY GRIDS (TOP-PLANE MM COORDINATES)
+# ==============================================================================
+# Uniform 3 x 10 Rectangle cavity center grid (X = x0 + col*dx, Y = y0 + row*dy):
+RECT_GRID = {"x0": 15.498, "dx": 26.855, "y0": 160.795, "dy": 42.153}
+
+# Uniform 3 x 5 Leaf cavity center grid (X = x0 + col*dx, Y = y0 + row*dy):
+LEAF_GRID = {"x0": 29.640, "dx": 51.883, "y0": 26.033,  "dy": 42.320}
+
+# ==============================================================================
+# 4. EXTRACTED 2D LEAF OPENING CONTOUR (POLAR, 5-DEGREE STEPS)
+# ==============================================================================
+# Radii in mm around each leaf grid center at angles theta = 0, 5, 10, ..., 355 deg
+# (0 deg = +X right, 90 deg = +Y down in image coordinates).
+# Polar-averaged across the 6 nearest leaf cavities (R2-R3, C1-C3) to avoid far-side
+# viewing-angle blur of the translucent polycarbonate rim.
+# Polygon Area = 1269.3 mm² (12.69 cm²), Perimeter = 129.6 mm,
+# AABB = 46.6 x 35.6 mm, Tip-to-base L x Perp W = 47.9 x 36.7 mm.
+LEAF_POLAR_R_MM = np.array([
+    23.99, 23.67, 23.38, 23.00, 22.52, 22.03, 21.59, 21.14, 20.73, 20.31,
+    19.75, 19.07, 18.44, 17.87, 17.30, 16.72, 16.25, 15.97, 15.83, 15.81,
+    15.91, 16.13, 16.38, 16.65, 16.99, 17.44, 18.00, 18.70, 19.52, 20.43,
+    21.35, 22.20, 22.75, 22.82, 22.34, 21.51, 20.63, 19.87, 19.22, 18.70,
+    18.29, 17.94, 17.65, 17.48, 17.47, 17.58, 17.74, 17.88, 18.04, 18.23,
+    18.43, 18.61, 18.82, 19.08, 19.28, 19.41, 19.52, 19.68, 19.92, 20.19,
+    20.63, 21.39, 22.24, 23.04, 23.60, 23.84, 23.98, 24.23, 24.67, 25.00,
+    24.89, 24.43
+], dtype=np.float64)
+
+def get_leaf_polygon_mm():
+    """Return (x_mm, y_mm) arrays of the 72-point 2D leaf opening centered at (0, 0)."""
+    thetas = np.radians(np.arange(0, 360, 5, dtype=np.float64))
+    return LEAF_POLAR_R_MM * np.cos(thetas), LEAF_POLAR_R_MM * np.sin(thetas)
+
+# ==============================================================================
+# 5. HOMOGRAPHY & WARPING HELPERS
+# ==============================================================================
+def homography_4pt(src, dst):
+    """Exact float64 4-point homography (avoids float32 precision loss during optimization)."""
+    A = np.zeros((8, 8), dtype=np.float64)
+    b = np.zeros(8, dtype=np.float64)
+    for i in range(4):
+        x, y = src[i]
+        u, v = dst[i]
+        A[2*i]   = [x, y, 1, 0, 0, 0, -u*x, -u*y]
+        b[2*i]   = u
+        A[2*i+1] = [0, 0, 0, x, y, 1, -v*x, -v*y]
+        b[2*i+1] = v
+    h = np.linalg.solve(A, b)
+    return np.array([[h[0], h[1], h[2]],
+                     [h[3], h[4], h[5]],
+                     [h[6], h[7], 1.0]], dtype=np.float64)
+
+def warp_top_plane(img_rgb, quad_px=TOP_QUAD_PX, ppm=10.0, margin_mm=20.0):
+    """
+    Perspective-correct original image so the z = 24.5 mm mold top face is flat and to scale.
+    Returns (warped_rgb, H_img2world_mm, extent_mm).
+    Pixel (u, v) in warped_rgb maps to world mm: X = u/ppm - margin_mm, Y = v/ppm - margin_mm.
+    """
+    H_w2i = homography_4pt(WORLD_BOX_MM, quad_px)
+    H_i2w = np.linalg.inv(H_w2i)
+    T = np.array([[ppm, 0.0, margin_mm * ppm],
+                  [0.0, ppm, margin_mm * ppm],
+                  [0.0, 0.0, 1.0]], dtype=np.float64)
+    out_w = int(round((MOLD_L_MM + 2 * margin_mm) * ppm))
+    out_h = int(round((2 * MOLD_W_MM + 2 * margin_mm) * ppm))
+    warped = cv2.warpPerspective(img_rgb, T @ H_i2w, (out_w, out_h), flags=cv2.INTER_CUBIC)
+    extent = [-margin_mm, MOLD_L_MM + margin_mm, 2 * MOLD_W_MM + margin_mm, -margin_mm]
+    return warped, H_i2w, extent
+
+# ==============================================================================
+# 6. READY-TO-RUN 3D EXTRUSION + FILLET + SHELL/FILLING VOXEL ENGINE
+# ==============================================================================
+def compute_3d_volumes(mask_2d, depth_mm, fillet_r_mm=1.5, draft_per_side_mm=0.0,
+                       shell_thicknesses_mm=(1.0, 1.5, 2.0), vox_mm=0.2):
+    """
+    Exact 3D voxel + Euclidean Distance Transform (EDT) volume calculation:
+      - Flat scraped base at z = 0 (sharp edge)
+      - Optional linear inward draft `draft_per_side_mm` from z = 0 to z = depth_mm
+      - Top molded edge filleted with circular radius `fillet_r_mm`
+      - Closed shell of uniform thickness `t` (sidewalls + top face + flat bottom cap)
+      - Uses `(edt - 0.5) * vox_mm` for unbiased continuous surface distance.
+    Returns dict with 'total_cm3' and {t: (shell_cm3, fill_cm3, shell_pct)}.
+    """
+    dt_2d = (distance_transform_edt(mask_2d) - 0.5) * vox_mm
+    nz = int(round(depth_mm / vox_mm))
+    pad = int(round(3.0 / vox_mm))  # 3 mm zero-padding on all 6 faces
+    ny, nx = mask_2d.shape
+    vol = np.zeros((nz + 2 * pad, ny + 2 * pad, nx + 2 * pad), dtype=bool)
+
+    for k in range(nz):
+        z = (k + 0.5) * vox_mm
+        d_draft = draft_per_side_mm * (z / depth_mm)
+        if z > depth_mm - fillet_r_mm:
+            dz = z - (depth_mm - fillet_r_mm)
+            d_fillet = fillet_r_mm - np.sqrt(max(0.0, fillet_r_mm**2 - dz**2))
+        else:
+            d_fillet = 0.0
+        vol[pad + k, pad:pad + ny, pad:pad + nx] = (dt_2d >= (d_draft + d_fillet))
+
+    vox_cm3 = (vox_mm ** 3) / 1000.0
+    total_cm3 = vol.sum() * vox_cm3
+    dt_3d = (distance_transform_edt(vol) - 0.5) * vox_mm
+
+    out = {"total_cm3": total_cm3}
+    for t in shell_thicknesses_mm:
+        fill_cm3 = (dt_3d >= t).sum() * vox_cm3
+        shell_cm3 = total_cm3 - fill_cm3
+        out[t] = (shell_cm3, fill_cm3, 100.0 * shell_cm3 / total_cm3)
+    return out
+
+def make_leaf_mask_2d(vox_mm=0.2):
+    """Rasterize the 72-point 2D leaf opening onto a binary mask at `vox_mm` resolution."""
+    x_mm, y_mm = get_leaf_polygon_mm()
+    nx, ny = int(round(60.0 / vox_mm)), int(round(48.0 / vox_mm))
+    mask = np.zeros((ny, nx), dtype=np.uint8)
+    pts = np.column_stack([(x_mm + 30.0) / vox_mm, (y_mm + 24.0) / vox_mm]).round().astype(np.int32)
+    cv2.fillPoly(mask, [pts], 1)
+    return mask.astype(bool)
+
+# ==============================================================================
+# 7. QUICK VERIFICATION / ENTRY POINT
+# ==============================================================================
+if __name__ == "__main__":
+    img_rgb = cv2.cvtColor(cv2.imread("input_file_0.jpeg"), cv2.COLOR_BGR2RGB)
+    warped, H_i2w, ext = warp_top_plane(img_rgb, ppm=10.0, margin_mm=20.0)
+
+    # Example: run 3D leaf volumes (simple extrusion + 1.5 mm fillet)
+    leaf_mask = make_leaf_mask_2d(vox_mm=0.2)
+    res_leaf = compute_3d_volumes(leaf_mask, depth_mm=LEAF_DEPTH_MM, fillet_r_mm=1.5, draft_per_side_mm=0.0)
+    print(f"Leaf (straight extrusion, r=1.5 mm, H=14 mm): Total = {res_leaf['total_cm3']:.2f} cm³")
+    for t in (1.0, 1.5, 2.0):
+        sh, fi, pct = res_leaf[t]
+        print(f"  Shell t={t:.1f} mm -> Shell={sh:.2f} cm³ ({pct:.1f}%), Fill={fi:.2f} cm³")
+```
+
+In your fresh session, you can upload `input_file_0.jpeg` and paste this script with a prompt like: *"Use this calibrated script to finalize the 3D volume, shell, and filling calculations (both in mL and grams) for the leaves and rectangles, and check sensitivity to fillet radius and slight draft."*

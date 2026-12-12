@@ -1,0 +1,87 @@
+I ran the same border-zone edge optimization across all **15 leaves** simultaneously, locked a smooth periodic Fourier shape to the `3 × 5` grid, projected everything back onto the original image (and the flat top-down view), and recomputed all frustum, fillet, shell, and filling volumes.
+
+---
+
+### 1. Visual Verification — Original Skewed Photo, Flat Grid & 4-Corner Leaf Audit
+
+Here is the **original untouched photo** with both `274 × 135 mm` molds, all 30 rectangles, and all 15 optimized leaves projected back into camera perspective (`H_world2img`):
+
+![Original Image with Optimized Shapes Projected Back](output_file_final_original_skewed_overlay.png)
+
+And the **perspective-corrected flat top plane** (`z = 24.5 mm`, to scale) plus the **4-corner zoomed audit** showing the detected border-zone edge points (magenta) against the single repeated smooth leaf shape (green):
+
+![Flat Perspective-Corrected Grid](output_file_final_flat_grid_aligned.png)
+![4-Corner Leaf Edge Audit](output_file_leaf_4corner_edge_audit.png)
+
+- **Fit accuracy across all 15 leaves (`1,038 / 1,080` normal-direction edge probes):** **`0.226 mm` median radial error** (`0.287 mm` mean), with per-leaf median bias under `±0.13 mm` across the whole `3 × 5` grid (`pitch = 52.23 × 42.74 mm`).
+
+---
+
+### 2. Updated Frustum, Shell & Filling Results
+
+#### Side-Angle Geometry ("Same Side Angles as the Rectangle")
+From your caliper measurements of the rectangle (`20.4 × 34.6 mm` top → `18.0 × 32.4 mm` bottom over `17.5 mm` depth):
+- Width tapers by `(20.4 − 18.0) / 2 = 1.20 mm` per side (`3.92°`) and length tapers by `(34.6 − 32.4) / 2 = 1.10 mm` per side (`3.60°`).
+- Notice the taper is nearly identical in **mm per side** rather than proportional to width/length—confirming a **constant wall draft angle** of **$\theta = 3.76^\circ$** ($\tan\theta = 1.15 / 17.5 = 0.06571$).
+- Applying that exact same `3.76°` wall angle to the `14.0 mm`-deep leaf means every point along the leaf wall moves perpendicularly inward by **`14.0 × 0.06571 = 0.920 mm`** from base to top (before the top-edge fillet).
+
+#### A. Optimized Leaf Frustum (`H = 14.0 mm`, `3.76°` draft, `r_fillet = 1.5 mm`, 15/mold)
+- **Base 2D shape:** Area = **`1,292.8 mm²`** (`12.93 cm²`), Perimeter = **`131.2 mm`**, Tip-to-base **`48.7 × 36.9 mm`**
+- **Total volume:** **`17.26 mL`/leaf** | **`258.9 mL` per full mold (×15)** *(range `17.22–17.29 mL` for `r = 2.0–1.0 mm`)*
+- **Outer 3D surface area ($S$):** **`42.71 cm²`** *(base `12.99` + flat top `10.06` + sloped walls & fillet `19.67 cm²`)*
+
+| Shell Thickness ($t$) | Shell / Leaf | Filling / Leaf | Shell % | Naive $S \cdot t$ (Overestimate) | Full Mold (×15) Shell | Full Mold (×15) Filling |
+|---|---|---|---|---|---|---|
+| **1.0 mm** | **3.95 mL** (~5.1 g) | **13.31 mL** (~15.7 g) | 22.9% | `4.27 mL` (+8.1%) | **59.3 mL** (~76 g) | **199.6 mL** (~236 g) |
+| **1.5 mm** | **5.72 mL** (~7.3 g) | **11.54 mL** (~13.6 g) | 33.2% | `6.41 mL` (+11.9%) | **85.9 mL** (~110 g) | **173.0 mL** (~204 g) |
+| **2.0 mm** | **7.36 mL** (~9.4 g) | **9.90 mL** (~11.7 g) | 42.7% | `8.54 mL` (+16.0%) | **110.5 mL** (~141 g) | **148.4 mL** (~175 g) |
+
+#### B. Rectangle Frustum (`20.4 × 34.6 → 18.0 × 32.4 mm`, `H = 17.5 mm`, `r_corner = 1.5 mm`, `r_fillet = 1.5 mm`, 30/mold)
+- **Total volume:** **`11.19 mL`/piece** | **`335.7 mL` per full mold (×30)** *(range `11.16–11.21 mL` for `r = 2.0–1.0 mm`)*
+- **Outer 3D surface area ($S$):** **`30.19 cm²`**
+
+| Shell Thickness ($t$) | Shell / Piece | Filling / Piece | Shell % | Naive $S \cdot t$ (Overestimate) | Full Mold (×30) Shell | Full Mold (×30) Filling |
+|---|---|---|---|---|---|---|
+| **1.0 mm** | **2.80 mL** (~3.6 g) | **8.39 mL** (~9.9 g) | 25.0% | `3.02 mL` (+7.9%) | **83.9 mL** (~107 g) | **251.8 mL** (~297 g) |
+| **1.5 mm** | **4.03 mL** (~5.2 g) | **7.16 mL** (~8.4 g) | 36.0% | `4.53 mL` (+12.4%) | **120.8 mL** (~155 g) | **214.9 mL** (~254 g) |
+| **2.0 mm** | **5.14 mL** (~6.6 g) | **6.05 mL** (~7.1 g) | 45.9% | `6.04 mL` (+17.5%) | **154.1 mL** (~197 g) | **181.5 mL** (~214 g) |
+
+*(Weight estimates assume `1.28 g/mL` for tempered couverture chocolate and `1.18 g/mL` for typical ganache/praline filling.)*
+
+---
+
+### 3. Methodology — How Every Step Was Defined & Calculated
+
+#### 1) Defining & Optimizing the Edge of the Leaf
+- **Optical calibration from your rectangles:** Overlaying your exact `20.4 × 34.6 mm` caliper rectangles onto the rectified image proved that the **true physical cavity opening** lies at the **crisp inner edge of the glowing white polycarbonate wall** (where light refracts/scatters inside the vertical plastic wall, making it bright and cool-tinted compared to the warmer wood table seen through the cavity).
+- **Border-zone normal edge detection:** I built a feature map combining brightness and color coolness ($F = \text{Gray} + 0.65(B - R)$), which rises sharply as you step outward from the cavity interior onto the white wall. Around all **15 leaves** at `72` angles (`5°` steps = `1,080` probes), I sampled the outward-normal derivative $\partial F / \partial n$ in a shrinking `±2.2 → ±1.2 mm` buffer zone and refined each peak sub-pixel via parabolic interpolation.
+- **Smooth periodic shape fit:** Rather than noisy pixel-by-pixel outlines, I parameterized the leaf as a smooth 10-harmonic periodic Fourier curve:
+  $$r(\theta) = a_0 + \sum_{k=1}^{10}\big(a_k\cos k\theta + b_k\sin k\theta\big)$$
+  and jointly optimized those 21 shape coefficients + the 4 uniform `3 × 5` grid parameters `(x0, dx, y0, dy)` using **Cauchy robust least-squares** across all `1,038` clean edge detections (so stray glare or seam lines are downweighted automatically).
+
+#### 2) Calculating the 2D Area of the Leaf
+- Evaluating $r(\theta)$ at 360 points gives a closed 2D polygon $(x_i, y_i)$ whose exact area comes from the **Shoelace formula**:
+  $$A_0 = \frac{1}{2}\left|\sum_{i=1}^{N}\big(x_i y_{i+1} - y_i x_{i+1}\big)\right| = 1{,}292.8\text{ mm}^2$$
+- Cross-checked against rasterized pixel coverage on a `0.1 mm` grid (`1,298.5 mm²`, agreeing within `0.4%`).
+
+#### 3) 3D Volume with Constant-Angle Frustum Draft & Top-Edge Fillet
+To handle an arbitrary curved 2D shape accurately, I compute the **2D Euclidean Distance Transform** $D_2(x, y)$ of the base leaf mask (giving every interior point's exact shortest perpendicular distance in mm to the base boundary) and integrate horizontal slices of thickness `dz = 0.05 mm` from the flat scraped base ($z = 0$) to the molded top face ($z = H$):
+- **Constant-angle frustum walls:** Moving up by height $z$ along a wall tilted inward by $\theta = 3.76^\circ$ shifts the boundary perpendicularly inward by $d_{\text{wall}}(z) = z \tan\theta$. The cross-section at height $z$ is simply the region $\{D_2(x, y) \ge d_{\text{wall}}(z)\}$.
+- **Tangent circular top-edge fillet (radius $r$):** A circular fillet tangent to *both* the sloped wall (angle $\theta$) and the flat top face ($z = H$) meets the sloped wall at height $z_{\text{tan}} = H - r(1 - \sin\theta)$, with its arc center at inward offset $d_c = (H - r)\tan\theta + r/\cos\theta$. Above $z_{\text{tan}}$, the boundary pulls inward along the circular arc:
+  $$d_{\text{out}}(z) = d_c - \sqrt{r^2 - \big(z - (H - r)\big)^2}$$
+- Integrating the area of each horizontal slice gives the exact 3D volume:
+  $$V_{\text{total}} = \int_0^H \text{Area}\big(D_2 \ge d_{\text{out}}(z)\big)\,dz$$
+  *(This naturally captures the exact fillet loss $\Delta V_{\text{fillet}} \approx (1 - \frac{\pi}{4}) P_{\text{top}} r^2$ even around the curved leaf perimeter!)*
+
+#### 4) Exact Shell & Filling Volumes ("Cutting Inward" vs. Surface Area)
+You hit the nail on the head—a shell of thickness $t$ is **not** simply $S \cdot t$, because as you step inward by distance $t$ from every outer surface, adjacent walls overlap along the edges and corners (so $S \cdot t$ double-counts every edge and triple-counts every corner!).
+
+Instead, we compute the **exact 3D inward parallel offset (3D morphological erosion)** by thickness $t$ from *every* outer face to get the exact **filling core** first, then take $V_{\text{shell}} = V_{\text{total}} - V_{\text{filling}}$:
+1. **Bottom scraped cap & top molded face:** Cutting inward by $t$ from $z = 0$ and $z = H$ limits the filling core strictly to $z \in [t,\; H - t]$.
+2. **Sloped sidewalls:** Cutting **perpendicularly** inward by $t$ from a wall tilted at angle $\theta$ shifts the horizontal slice inward by $t / \cos\theta$, giving $d_{\text{in}}(z) = z\tan\theta + t/\cos\theta$.
+3. **Filleted top corner:** Where $r > t$, offsetting inward by $t$ from a circular fillet of radius $r$ produces a concentric inner fillet of radius $(r - t)$; where $r \le t$, the inner filling corner sharpens cleanly to radius $0$.
+4. Integrating the eroded cross-section over $z \in [t,\; H - t]$ gives $V_{\text{filling}}$, and $V_{\text{shell}} = V_{\text{total}} - V_{\text{filling}}$.
+
+Geometrically, this follows **Steiner's parallel-body formula** for an inward offset of thickness $t$:
+$$V_{\text{shell}}(t) \approx S \cdot t - M \cdot t^2 + \frac{4\pi}{3} t^3$$
+where $S$ is the outer surface area and $M$ is the total mean curvature (edge length × dihedral bend). That negative $-M t^2$ term is exactly why the true shell volume is **8% smaller than $S \cdot t$ at `1.0 mm`**, **12% smaller at `1.5 mm`**, and **16–17.5% smaller at `2.0 mm`**, as shown in the tables above.
