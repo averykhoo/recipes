@@ -505,3 +505,5 @@ What the replication did **not** check (v3 addresses the second point and bounds
 | `results/final_topdown.png` | Perspective- and lens-corrected, to-scale top-down view of the mold-top plane at 10 px/mm, same shapes drawn (frame in `results/final_topdown.json`). |
 
 Re-copy them from `out/` after re-running `fit_camera.py` / `render_topdown.py`.
+
+Also kept: `results/cam_final.json` + `results/cam_final_p.npy`, the final fit (config and parameter vector). Copy them into `out/` to use `zoom_check.py`, `render_topdown.py` or `volumes.py` without refitting.
