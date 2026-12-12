@@ -494,3 +494,14 @@ What the replication did **not** check (v3 addresses the second point and bounds
 - Or measure volume directly: fill a cavity with water from a syringe or on a scale. That
   checks everything at once.
 - Add a voxel cross-check for the leaf engine.
+
+## Committed result images (`results/`)
+
+`out/` is git-ignored; copies of the two final renders are kept in `results/`:
+
+| File | What it is |
+|---|---|
+| `results/final_full_overlay.png` | Final fit drawn on the full-size original photo (camera view, with perspective and lens distortion), 1920x2560, 1 px lines. |
+| `results/final_topdown.png` | Perspective- and lens-corrected, to-scale top-down view of the mold-top plane at 10 px/mm, same shapes drawn (frame in `results/final_topdown.json`). |
+
+Re-copy them from `out/` after re-running `fit_camera.py` / `render_topdown.py`.

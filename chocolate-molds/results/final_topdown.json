@@ -1,0 +1,13 @@
+{
+ "tag": "final",
+ "px_per_mm": 10.0,
+ "X0_mm": -29.0,
+ "Y0_mm": -9.0,
+ "X1_mm": 283.0,
+ "Y1_mm": 281.0,
+ "width_px": 3120,
+ "height_px": 2900,
+ "legend_strip_px": 190,
+ "pixel_convention": "pixel (i, j) centre at X = X0 + (j + 0.5)/S, Y = Y0 + (i + 0.5)/S; legend strip below row h",
+ "ruler_apparent_scale": 0.940572551283244
+}
