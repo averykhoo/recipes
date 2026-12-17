@@ -16,6 +16,8 @@ https://www.greatbritishchefs.com/recipes/potato-dauphinoise-recipe
 * 3-4 small potatoes (about 400g), sliced thinly
 * (optional) 1/2 cup grated cheese (usually Gruyere)
 * (optional) truffle oil
+* (new in 2026) used confit garlic, +25%
+* (new in 2026) added fresh rosemary, chopped, in place of chives 
 
 ## Directions
 
