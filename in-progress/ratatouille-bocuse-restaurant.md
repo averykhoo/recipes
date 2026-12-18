@@ -8,8 +8,8 @@ Serves 2 (small), with a slice or two of sourdough each, toasted but not too cri
 
 ### Confit vegetables (made ahead — keeps for months)
 * 2 red bell peppers, *skinned*, cleaned and cut into strips, confit in oil (~1-2 hours)
-* 3 carrots, peeled and diced, confit in oil (~1 hour)
-* Garlic, confit in oil (~2-3 hours) — optional, whole cloves are fine
+* 3 large carrots, peeled and diced, confit in oil (~1 hour)
+* Garlic, confit in oil (~2-3 hours) — optional, whole cloves are fine 
 
 ### Onion gravy
 * 0.5 onion, chopped
@@ -51,3 +51,12 @@ Serves 2 (small), with a slice or two of sourdough each, toasted but not too cri
 * Not the same dish as [confit byaldi](./ratatouille-movie-version.md) (NYT/movie recipe) — only the zucchini's spiral arrangement borrows from that.
 * Not done this round, but part of the original plate: a peeled cherry tomato stuffed with pesto, plus a single small yellow edible petal, on top.
 * Restaurant portion was a small tasting dish; this recipe is scaled up toward a light main.
+
+## 2026-12 notes
+
+* did not re-fry the confit carrots and peppers with anything
+* tomato sauce warmed on its own with some herbs and paprika
+* no onions, peppers and carrots were sweet enough
+* carrots and peppers cut into small cubes after confit-ing
+* pesto layer under the zucchini
+* zucchini cut 0.5cm thick and baked with oil this time
