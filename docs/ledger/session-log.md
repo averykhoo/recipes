@@ -4,10 +4,29 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
-## 2026-12-21b · kind: open
+## 2026-12-21b · kind: close
 
-- **opened:** 2026-12-21T13:32:53+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-21a
+- **rows:** DEC-1 (amended, owner words); charter (GOAL-3 generic, mandate reworded)
+- **receipts:**
+  - guards: not run: no commit of this session touched the code scope; lint: clean; whole gate last
+    green at g1/code:c77df0d6c7699e1c (commit 492223f, 2026-12-21T12:27:42+08:00)
+  - read: orient (continued from 2026-12-21a); docs/charter.md
+  - asked: ASK-1 raised in chat (2026-12-21a), awaiting the owner
+  - spoken: 1: DEC-1
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: set
+- **summary** (the owner digest):
+  - Charter: GOAL-3 no longer names the chocolate molds; the mandate is now 'People never appear by
+    name'.
+  - DEC-1 owner's words (by owner): "Owner, 2026-12-21, verbatim: goal 3 shouldn't mention the choco
+    molds specifically since it's a generic goal? maybe the mandate can be that people never appear
+    by name, no need to mention a group alias, thats just a implementation of the mandate"
+  - Group aliases stay REC-2, as one way to meet the mandate; banner no longer names aliases.
+  - 0 accepted silently; no agent decisions made.
+- **Still owed:**
+  - ASK-1: the owner's answer on rewriting history
+  - push of the adoption commits: the owner's call
 - **start head:** 6347e1b6a9589d489a860eadd8aa0fd6d69a4474
 
 ---

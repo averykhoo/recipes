@@ -10,10 +10,10 @@ repo's purpose, owner rules, lessons); `context-engine orient` generates the boa
 the open sessions, the push state and the last close's digest, so the banner never copies them
 (FRAMEWORK §5.1), and a close rewrites it only when a durable line changes.
 
-## Banner (2026-12-21a)
+## Banner (2026-12-21b)
 
 - This is a public repo: no real person is named or identifiable in any file, file name or
-  commit message; people appear only as group aliases (DEC-1, charter § Mandates).
+  commit message (DEC-1, charter § Anti-goals and § Mandates).
 - Engine pinned to averykhoo/context-engine@4ebb335ea9df67120d819a0cea58724bad8f63a6, in
   `.context-engine/env/` (a venv; rebuild per kit README § 1). The repo's own Python is the
   `recipes` conda env.
