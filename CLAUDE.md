@@ -56,3 +56,21 @@ After each push, run this loop with subagents and don't stop until it ends:
    If a page is stale or missing, retry once after a few more minutes before calling it
    a failure. Report pass/fail with the URLs checked. A real failure goes back into
    step 2.
+
+<!-- context-engine kit 0.6 begin -->
+framework: 0.6
+
+This repo runs the context-engineering framework through `context-engine`. Its rules are the file
+imported on the next line, which the framework owns: an upgrade replaces it whole, so it is never
+edited here, and this repo's own rules go in this file, outside these markers. If those rules are
+not in your context, read that file; if it is missing, run the engine's lint
+(`<engine-python> -m context_engine lint`), which names the fix.
+
+@docs/framework/contract.md
+<!-- context-engine kit 0.6 end -->
+
+## Gate
+
+`"C:\Users\avery\anaconda3\envs\recipes\python.exe" -m pytest -q && context-engine lint`, from the repo root.
+`context-engine` is `.context-engine\env\Scripts\python.exe -m context_engine`, pinned to engine commit
+`4ebb335ea9df67120d819a0cea58724bad8f63a6` (a venv from base Anaconda Python 3.12; rebuild per kit README § 1).
