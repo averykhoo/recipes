@@ -4,6 +4,14 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
+## 2026-12-21b · kind: open
+
+- **opened:** 2026-12-21T13:32:53+08:00 by claude-code/opus-5.5
+- **continues:** 2026-12-21a
+- **start head:** 6347e1b6a9589d489a860eadd8aa0fd6d69a4474
+
+---
+
 ## 2026-12-21a · kind: close
 
 - **rows:** STORY-1, STORY-2, STORY-3 (recorded, owner words); DEC-1 (recorded, owner words); REC-1

@@ -13,3 +13,5 @@
 {"at": "2026-12-21T12:27:33+08:00", "session": "2026-12-21a", "actor": "claude-code/opus-5.5", "op": "ask.raised", "id": "2026-12-21a", "path": "docs/ledger/session-log.md", "fields": ["asked"], "mechanical": false}
 {"at": "2026-12-21T12:28:11+08:00", "session": "2026-12-21a", "actor": "claude-code/opus-5.5", "op": "session.close", "id": "2026-12-21a", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
 {"at": "2026-12-21T12:28:11+08:00", "session": "2026-12-21a", "actor": "claude-code/opus-5.5", "op": "banner.set", "id": "2026-12-21a", "path": "HANDOFF.md", "fields": ["banner"], "mechanical": false}
+{"at": "2026-12-21T13:32:53+08:00", "session": "2026-12-21b", "actor": "claude-code/opus-5.5", "op": "session.start", "id": "2026-12-21b", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
+{"at": "2026-12-21T13:33:27+08:00", "session": "2026-12-21b", "actor": "claude-code/opus-5.5", "op": "amend", "id": "DEC-1", "path": "docs/decisions/DEC-1-no-real-person-is-named-in-the-public-repo.md", "fields": [], "mechanical": false, "speaker": "owner"}
