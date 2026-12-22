@@ -4,12 +4,26 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
-## 2026-12-22a · kind: open
+## 2026-12-22a · kind: close
 
-- **opened:** 2026-12-22T09:14:20+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-21b
+- **rows:** ASK-2 (granted: push)
+- **receipts:**
+  - guards: whole: 530 passed; lint: clean; whole gate last green at g1/code:c77df0d6c7699e1c
+    (commit 093f730, 2026-12-22T09:14:34+08:00)
+  - read: orient (continued from 2026-12-21b)
+  - asked: ASK-1 raised in chat
+  - granted: ASK-2
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-21b
+- **summary** (the owner digest):
+  - ASK-2 owner's words (by owner): "Okay push"
+  - Push of the adoption commits to master requested; CI verdict owed.
+  - 0 accepted silently; no agent decisions made.
+- **Still owed:**
+  - CI verdict and live-site check for the push
+  - ASK-1: the owner's answer on rewriting history
 - **start head:** 183567bd9c89aaef52278b572dd9941440bc9ad5
-- **granted:** ASK-2
 
 ---
 
