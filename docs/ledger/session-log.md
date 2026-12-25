@@ -4,6 +4,15 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
+## 2026-12-25c · kind: open
+
+- **opened:** 2026-12-25T23:44:16+08:00 by claude-code/opus-5.6
+- **continues:** 2026-12-25a
+- **start head:** 047f9209db48d5515b558260849d90ae0b4633a7
+- **granted:** ASK-3
+
+---
+
 ## 2026-12-25b · kind: foreign
 
 - **commits:** 0b607b2 Avery Khoo: edited the dinner menus of 2026-12-20, 2026-12-25 and 2026-12-27
