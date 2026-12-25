@@ -4,11 +4,40 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
-## 2026-12-25a · kind: open
+## 2026-12-25b · kind: foreign
 
-- **opened:** 2026-12-25T15:29:26+08:00 by claude-code/opus-5.6
-- **start head:** 0b607b2db29de8f323d506f0b6a7d1c772d70e77
+- **commits:** 0b607b2 Avery Khoo: edited the dinner menus of 2026-12-20, 2026-12-25 and 2026-12-27
+- **reconciled by:** 2026-12-25a
+
+---
+
+## 2026-12-25a · kind: close
+
 - **tasks:** REC-6
+- **rows:** REC-6 (closed); REC-7 (filed, LATER); REC-1 (commented); ASK-1 (answered, DEC-2);
+  STORY-4 (new); AC-1 (planned)
+- **receipts:**
+  - guards: whole: 535 passed; lint: clean; whole gate last green at g1/code:98c3f394e2ffcdf2
+    (commit 0484e07, 2026-12-25T17:20:06+08:00)
+  - read: orient; scripts/sw_template.js; head_custom.html; tests/test_build_sw.py;
+    docs/runbooks/procedures.md; docs/charter.md
+  - asked: none open at NOW or NEXT: ASK-1 answered
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-21b
+  - pushed: 0b607b2: owner edits to three dinner menus; whether the gate ran first is not known
+  - ci: 0b607b2: green, run 51339635979
+- **summary** (the owner digest):
+  - Updates no longer block opening pages: the offline download runs in the background and an opened
+    page is fetched first (REC-6, commit 3b3dc56).
+  - A tap made just as an update arrives is no longer cancelled by the automatic reload.
+  - ASK-1 answered by the owner: git history stays as it is (DEC-2).
+  - REC-7 filed for the smaller review findings, mainly a home page that can be stale offline.
+  - REC-1 is ready to start: the menu edits it waited for were committed in 0b607b2.
+  - 0 accepted silently; no agent decision records made. Not pushed: awaiting the owner.
+- **Still owed:**
+  - the owner's word on pushing REC-6, then CI and the live-site check
+  - AC-1 is planned: its tests check source text and do not claim it yet
+- **start head:** 0b607b2db29de8f323d506f0b6a7d1c772d70e77
 
 ---
 
