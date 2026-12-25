@@ -3,13 +3,16 @@ type: Question
 id: ASK-1
 title: Rewrite git history to remove the private name from old menu commits?
 pri: NEXT
-state: open
+state: closed
 deps: []
 source: session 2026-12-21a
 created: 2026-12-21
 moved: 2026-12-21a
-updated: 2026-12-22a
-last_asked: 2026-12-22a
+updated: 2026-12-25a
+last_asked: 2026-12-25a
+status: deprecated
+closed: 2026-12-25a
+answered: {on: 2026-12-25, session: 2026-12-25a, decision: DEC-2}
 ---
 
 ## Context
@@ -35,3 +38,7 @@ Leave history as is, unless the person named would mind being findable. It is a 
 handle with no surname, attached to dishes they brought. A rewrite is irreversible, touches every
 commit hash, and still leaves copies in forks and caches. Only the owner knows how sensitive the
 name is, so this is the owner's call (P8: a force-push is not cheap to undo).
+
+## Log
+
+- 2026-12-25a (claude-code/opus-5.6): answered by the owner: DEC-2
