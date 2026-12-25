@@ -2,7 +2,8 @@ name: Deploy Recipes to GitHub Pages
 
 on:
   push:
-    branches: ["master"] # Or "main"
+    # ci/** branches are tested and built like master, but never deployed.
+    branches: ["master", "ci/**"]
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
@@ -11,15 +12,18 @@ permissions:
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# One run per branch at a time: a newer push cancels the run of the older one. The branch is
+# part of the group so that a run on another branch cannot cancel a deployment from master.
 concurrency:
-  group: "pages"
+  group: "pages-${{ github.ref }}"
   cancel-in-progress: true
 
 jobs:
-  # Gate: nothing is published unless the parser test suite passes.
+  # Gate: nothing is published unless the test suite passes. It includes browser tests of the
+  # service worker, which use the Chrome that comes with the runner.
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -32,7 +36,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run parser test suite
+      - name: Run test suite
         run: python -m pytest -q
 
       # Content lint. Reported for visibility but does not block publishing, since a
@@ -43,6 +47,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     steps:
       - name: Checkout repository
@@ -97,6 +102,8 @@ jobs:
           import sys
           from pathlib import Path
 
+          from scripts.annotations import annotate
+
           site = Path('.jekyll-build/_site')
           failures = []
 
@@ -122,10 +129,16 @@ jobs:
 
           for failure in failures:
               print(f'FAIL: {failure}')
+              annotate('error', 'Verify built site', failure)
           if failures:
               sys.exit(1)
           print(f'Built site verified: {len(recipe_pages)} recipe pages, service worker stamped.')
           EOF
+
+      # Opens the finished site in headless Chrome: the service worker must take over, save
+      # every page, and open one with the server down.
+      - name: Check the built site in a browser
+        run: python -m scripts.sw_browser
 
       # STEP 3: Upload the final, built site from the correct location.
       - name: Upload artifact
@@ -135,6 +148,8 @@ jobs:
           path: ./.jekyll-build/_site
 
   deploy:
+    # Only master is published, also when the workflow is started by hand on another branch.
+    if: github.ref == 'refs/heads/master'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
