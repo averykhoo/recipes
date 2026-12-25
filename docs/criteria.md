@@ -13,3 +13,4 @@ row here.
 
 | Id | Criterion | Story | Status | Claimed by |
 |---|---|---|---|---|
+| AC-1 | After a deploy, opening a page never waits for the offline download: the warm runs outside the worker's activate step, and an opened page is fetched first | STORY-4 | planned |  |
