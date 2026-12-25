@@ -40,13 +40,34 @@
         const WAS_CONTROLLED = !!navigator.serviceWorker.controller;
         const RELOAD_GUARD_KEY = 'pwa-reloaded-for-build';
         const UPDATE_CHECK_INTERVAL_MS = 60000;
+        const LEAVING_MS = 10000;
 
         let reloading = false;
+        let leavingUntil = 0;
+
+        /* Reloading while another page is being opened would cancel that navigation and
+         * lose the reader's tap. It expires because not every navigation leaves the page
+         * (a download, say). Clicks are watched too: iOS does not fire beforeunload. */
+        const noteLeaving = () => {
+            leavingUntil = Date.now() + LEAVING_MS;
+        };
+        window.addEventListener('beforeunload', noteLeaving);
+        document.addEventListener('click', (event) => {
+            if (event.target.closest && event.target.closest('a[href]')) {
+                noteLeaving();
+            }
+        });
 
         /* Reloads at most once per build id. Without the guard, a worker that keeps
          * re-activating would put the page into a reload loop. */
         const reloadForBuild = (buildId) => {
             if (!WAS_CONTROLLED || reloading) {
+                return;
+            }
+            if (Date.now() < leavingUntil) {
+                /* The page being opened comes from the new build anyway. Ask again later,
+                 * before the guard is set, in case this page is still here. */
+                setTimeout(() => reloadForBuild(buildId), leavingUntil - Date.now());
                 return;
             }
             if (buildId) {
@@ -122,6 +143,20 @@
                 })
                 .catch(error => {
                     console.error('[PWA] Service Worker registration failed:', error);
+                });
+
+            /* Ask for the rest of the site to be saved for offline use. The worker does
+             * nothing if this build's pages are already saved. The update check comes
+             * first because a warm would keep a worker that is about to be replaced busy,
+             * and the new build waits for it; the reload onto that build asks again. */
+            navigator.serviceWorker.ready
+                .then(registration => registration.update().then(() => {
+                    if (!registration.installing && !registration.waiting) {
+                        registration.active.postMessage({type: 'WARM_PAGES'});
+                    }
+                }))
+                .catch(err => {
+                    console.log('[PWA] Offline warm not requested:', err);
                 });
         });
     }

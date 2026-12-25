@@ -13,9 +13,11 @@
  *   shell (css/js/fonts)  cache-first, keyed by build id
  *   media (images)        stale-while-revalidate
  *
- * The whole site is still available offline: after a new build activates, the
- * worker walks the page manifest in the background and refreshes the page cache
- * without blocking, delaying, or staling any actual page visit.
+ * The whole site is still available offline: every page load asks the worker to
+ * warm the page cache (WARM_PAGES), and it walks the page manifest in the
+ * background, giving way to actual page visits. The warm must never run inside
+ * activate: browsers hold back every fetch event until activate settles, so all
+ * navigation would hang until the whole site had been downloaded.
  */
 
 const BUILD_ID = '__BUILD_ID__';
@@ -41,6 +43,13 @@ const NETWORK_TIMEOUT_MS = 3500;
  * phones, often on mobile data, and is never on the critical path for anything. */
 const WARM_CONCURRENCY = 4;
 
+/* How long one warm fetch may take, body included, before it is given up on, so a
+ * connection that hangs cannot hold up the rest of the warm. */
+const WARM_FETCH_TIMEOUT_MS = 20000;
+
+/* The longest one page visit can hold the warm back, in case its request never ends. */
+const VISIT_HOLD_MAX_MS = 30000;
+
 const MEDIA_CACHE_MAX_ENTRIES = 80;
 const CDN_CACHE_MAX_ENTRIES = 20;
 
@@ -54,6 +63,10 @@ const SHELL_URLS = SHELL_ASSETS.map(toAbsolute);
 const PAGE_URLS = PAGES.map(toAbsolute);
 const SHELL_URL_SET = new Set(SHELL_URLS);
 const PAGE_URL_SET = new Set(PAGE_URLS);
+
+/* Where the warm records the pages it has already refreshed. It lives in the shell
+ * cache, so the record is dropped along with its build. */
+const WARM_PROGRESS_URL = toAbsolute('warm-progress');
 
 /* A request that bypasses the HTTP cache and revalidates against the server.
  * GitHub Pages serves everything with "Cache-Control: max-age=600", so a plain
@@ -100,6 +113,10 @@ async function matchPage(cache, url) {
     return undefined;
 }
 
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function offlineResponse() {
     const body = '<!doctype html><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -135,26 +152,35 @@ async function trimCache(cacheName, maxEntries) {
  */
 
 async function pageNetworkFirst(request) {
-    const url = new URL(request.url).href;
-    const cache = await caches.open(PAGE_CACHE);
+    /* Without any #fragment, so that a link to a heading counts as the same page. */
+    const url = new URL(request.url).href.split('#')[0];
+    const opening = caches.open(PAGE_CACHE);
+
+    /* The browser makes a second request for a URL wait for the first, so a warm
+     * fetch of this very page would hold the visit up. The visit replaces it. */
+    const warming = warmFetches.get(url);
+    if (warming) {
+        warming.abort();
+    }
 
     /* Kept alive past the timeout on purpose, so a slow response still lands in the
      * cache for next time rather than being thrown away. */
     const fromNetwork = fetch(revalidatingRequest(url))
         .then(async (response) => {
             if (response && response.ok) {
-                await cache.put(url, response.clone());
+                await (await opening).put(url, response.clone());
+                freshPages.add(url);
             }
             return response;
         })
         .catch(() => null);
 
-    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
-    const raced = await Promise.race([fromNetwork, timeout]);
+    const raced = await Promise.race([fromNetwork, sleep(NETWORK_TIMEOUT_MS)]);
     if (raced && raced.ok) {
         return raced;
     }
 
+    const cache = await opening;
     const cached = await matchPage(cache, url);
     if (cached) {
         return cached;
@@ -209,26 +235,102 @@ async function staleWhileRevalidate(request, cacheName) {
  * Background warm -- the "reload the offline version in the background" half.
  */
 
-async function warmPages() {
+/* Pages fetched under this build, by a visit or by the warm. */
+const freshPages = new Set();
+
+/* Page visits in progress. The warm starts no new fetch while there are any. */
+const visits = new Set();
+
+function trackVisit(response) {
+    const visit = Promise.race([response, sleep(VISIT_HOLD_MAX_MS)])
+        .catch(() => null)
+        .then(() => visits.delete(visit));
+    visits.add(visit);
+    return response;
+}
+
+async function visitsDone() {
+    while (visits.size) {
+        await Promise.all(visits);
+    }
+}
+
+/* The AbortController of each page the warm is fetching right now, by URL. */
+const warmFetches = new Map();
+
+let warmRun = null;
+
+/* Every page load asks for this, so requests share one run, and a run fetches only the
+ * pages not yet refreshed under this build. Once that is all of them, it does nothing. */
+function warmPages() {
+    if (!warmRun) {
+        warmRun = runWarm().finally(() => {
+            warmRun = null;
+        });
+    }
+    return warmRun;
+}
+
+async function runWarm() {
     const cache = await caches.open(PAGE_CACHE);
-    const queue = PAGE_URLS.slice();
+    const shell = await caches.open(SHELL_CACHE);
+
+    /* Kept in the cache because the browser stops an idle worker, losing its globals. */
+    const saved = await shell.match(WARM_PROGRESS_URL);
+    for (const url of saved ? await saved.json() : []) {
+        freshPages.add(url);
+    }
+
+    const queue = PAGE_URLS.filter((url) => !freshPages.has(url));
     let cursor = 0;
-    let warmed = 0;
+
+    async function warmPage(url, signal) {
+        const response = await fetch(revalidatingRequest(url), {signal: signal, priority: 'low'});
+        if (response.ok) {
+            await cache.put(url, response);
+            freshPages.add(url);
+            await shell.put(WARM_PROGRESS_URL, new Response(JSON.stringify([...freshPages])));
+        }
+    }
 
     async function worker() {
+        let timeouts = 0;
         while (cursor < queue.length) {
-            const url = queue[cursor++];
-            try {
-                const response = await fetch(revalidatingRequest(url));
-                if (response && response.ok) {
-                    await cache.put(url, response.clone());
-                    warmed++;
-                }
-            } catch (err) {
-                /* Offline, or the network dropped mid-walk. Stop this worker rather
-                 * than grinding through the rest of the manifest failing each one;
-                 * the next activate or WARM_PAGES message picks it back up. */
+            await visitsDone();
+            /* A newer build waits for this one to go idle, and will do its own warm. */
+            if (self.registration.installing || self.registration.waiting) {
                 return;
+            }
+            const url = queue[cursor++];
+            if (!url || freshPages.has(url)) {
+                continue;
+            }
+
+            const controller = new AbortController();
+            let timedOut = false;
+            const timer = setTimeout(() => {
+                timedOut = true;
+                controller.abort();
+            }, WARM_FETCH_TIMEOUT_MS);
+            warmFetches.set(url, controller);
+            try {
+                await warmPage(url, controller.signal);
+                timeouts = 0;
+            } catch (err) {
+                /* A failed fetch means offline, or the network dropped mid-walk. Stop
+                 * this worker rather than grinding through the rest of the manifest
+                 * failing each one; the next page load picks it back up. A timeout may
+                 * be just one bad connection, so only a second in a row counts as that.
+                 * An abort by a visit says nothing about the network: carry on, and if
+                 * the visit fails too, the page stays unfinished for the next warm. */
+                if (timedOut ? ++timeouts === 2 : !controller.signal.aborted) {
+                    return;
+                }
+            } finally {
+                clearTimeout(timer);
+                if (warmFetches.get(url) === controller) {
+                    warmFetches.delete(url);
+                }
             }
         }
     }
@@ -238,7 +340,6 @@ async function warmPages() {
         workers.push(worker());
     }
     await Promise.all(workers);
-    return warmed;
 }
 
 /* Drop pages that are no longer in the manifest, so renamed and deleted recipes do
@@ -295,11 +396,9 @@ self.addEventListener('activate', (event) => {
         await prunePages();
         await self.clients.claim();
 
-        /* Tell open pages first, so they reload onto the new build immediately.
-         * The warm below then runs while they are already showing fresh content. */
+        /* Open pages reload onto the new build, and each load asks for the warm. It
+         * is not run here because no page can load until this handler settles. */
         await announceBuild();
-
-        await warmPages();
     })());
 });
 
@@ -329,7 +428,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (isHtmlRequest(request, url)) {
-        event.respondWith(pageNetworkFirst(request));
+        event.respondWith(trackVisit(pageNetworkFirst(request)));
         return;
     }
 

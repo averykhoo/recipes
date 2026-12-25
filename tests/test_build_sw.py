@@ -18,6 +18,7 @@ from scripts.build_sw import to_url_path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REAL_TEMPLATE = REPO_ROOT / 'scripts' / 'sw_template.js'
+REAL_HEAD = REPO_ROOT / '.jekyll-build' / '_includes' / 'head_custom.html'
 
 
 @pytest.fixture
@@ -42,6 +43,13 @@ def read_array(rendered: str, variable: str) -> list:
     match = re.search(rf'^const {variable} = (\[.*?]);$', rendered, re.MULTILINE)
     assert match, f'{variable} not found in rendered service worker'
     return json.loads(match.group(1))
+
+
+def read_handler(source: str, event: str) -> str:
+    """The body of a service worker event handler, without its comments."""
+    match = re.search(rf"^self\.addEventListener\('{event}', .*?^}}\);$", source, re.MULTILINE | re.DOTALL)
+    assert match, f'{event} handler not found in the service worker template'
+    return re.sub(r'/\*.*?\*/', '', match.group(0), flags=re.DOTALL)
 
 
 class TestCollectAssets:
@@ -202,3 +210,39 @@ class TestBuild:
     def test_a_missing_template_is_refused(self, site, tmp_path):
         with pytest.raises(FileNotFoundError):
             build(site_dir=site, template_path=tmp_path / 'nope.js')
+
+
+class TestBackgroundWarm:
+    """Browsers hold back every page load until the activate handler settles.
+
+    Downloading the whole site in there left the app unable to navigate after each
+    deploy, so the page asks for that download once it has loaded instead.
+    """
+
+    def test_activate_does_not_download_the_site(self):
+        activate = read_handler(REAL_TEMPLATE.read_text(encoding='utf-8'), 'activate')
+        assert 'announceBuild()' in activate
+        assert not re.search(r'warm|fetch', activate, re.IGNORECASE)
+
+    def test_the_page_asks_for_the_warm(self):
+        """Via `ready`, since a first visit has no controller to send the message to."""
+        head = REAL_HEAD.read_text(encoding='utf-8')
+        assert re.search(r"serviceWorker\.ready\s*\.then\([^;]*\.active\.postMessage\(\{type: 'WARM_PAGES'}\)", head)
+
+    def test_the_message_starts_the_warm(self):
+        """Inside waitUntil, or the browser may stop the worker part-way through."""
+        message = read_handler(REAL_TEMPLATE.read_text(encoding='utf-8'), 'message')
+        assert re.search(r"'WARM_PAGES'\) \{\s*event\.waitUntil\(warmPages\(\)\);", message)
+
+    def test_opening_a_page_holds_the_warm_back(self):
+        source = REAL_TEMPLATE.read_text(encoding='utf-8')
+        assert 'trackVisit(pageNetworkFirst(request))' in read_handler(source, 'fetch')
+        assert 'await visitsDone();' in source
+
+    def test_opening_the_page_being_warmed_replaces_the_warm_fetch(self):
+        """A second request for one URL waits for the first, so a slow warm would hold it up."""
+        source = REAL_TEMPLATE.read_text(encoding='utf-8')
+        visit = source[source.index('async function pageNetworkFirst('):source.index('async function cacheFirst(')]
+        assert 'warmFetches.set(url, controller);' in source
+        assert 'warming.abort();' in visit
+        assert visit.index('warming.abort();') < visit.index('fetch(revalidatingRequest(url))')
