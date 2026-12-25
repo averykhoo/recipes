@@ -4,13 +4,42 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
-## 2026-12-25c · kind: open
+## 2026-12-26a · kind: foreign
 
-- **opened:** 2026-12-25T23:44:16+08:00 by claude-code/opus-5.6
+- **commits:** e03e78c Claude: added the lunch menus for 2027-01-23 and 2027-01-24
+- **reconciled by:** 2026-12-25c
+
+---
+
+## 2026-12-25c · kind: close
+
 - **continues:** 2026-12-25a
-- **start head:** 047f9209db48d5515b558260849d90ae0b4633a7
-- **granted:** ASK-3
 - **tasks:** REC-8
+- **rows:** REC-8 (closed); ASK-3 (granted: push)
+- **receipts:**
+  - guards: whole: 547 passed; lint: clean; whole gate last green at g1/code:4c9917bdf6daee25
+    (commit 49ea28d, 2026-12-26T01:38:50+08:00)
+  - read: continued from 2026-12-25a; .github/workflows/deploy.yml
+  - asked: none open at NOW or NEXT
+  - granted: ASK-3
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-21b
+- **summary** (the owner digest):
+  - ASK-3 owner's words: "Add tests in cicd to help make sure this works, then push to a branch to
+    test it, then push to master and babysit the ci each time using a haiku agent that doesn't fix
+    (it can retry) but reports back to you if a fix if needed and passes you the details needed"
+  - REC-8: eight real-Chrome tests of updates, offline use and lost taps, plus a check of the built
+    site, now block publishing in CI.
+  - ci/** branches are tested and built but never deployed; both branch runs were green with no
+    retries.
+  - The GitHub token in the owner's global notes is rejected by GitHub; failure details are
+    published as annotations instead.
+  - 0 accepted silently; no agent decision records made.
+  - Push to master requested; CI verdict owed.
+- **Still owed:**
+  - CI verdict and live-site check for the push to master
+  - the owner will replace the GitHub token another day
+- **start head:** 047f9209db48d5515b558260849d90ae0b4633a7
 
 ---
 
