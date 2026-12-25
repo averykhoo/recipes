@@ -28,6 +28,17 @@ def shorten(text: str, limit: int, keep_end: bool = False) -> str:
     return data[:room].decode('utf-8', errors='ignore') + '[...]'
 
 
+def without_commands(text: str) -> str:
+    """
+    Makes text from a page or a browser safe to print in a job's log.
+
+    The runner obeys a line that starts with '::', also after whitespace, and '##['
+    anywhere in a line. Such text is changed just enough that it no longer does.
+    """
+    lines = text.replace('##[', '## [').splitlines()
+    return '\n'.join(f'| {line}' if line.lstrip().startswith('::') else line for line in lines)
+
+
 def format_annotation(level: str, title: str, problem: str, state: str = '', log: str = '') -> str:
     """
     Builds the workflow command for one annotation.

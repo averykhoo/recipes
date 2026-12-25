@@ -39,7 +39,8 @@ AWKWARD_LINKS = ["mum's 1 (old).html", '100%25 rye.html', 'crème brûlée.html'
 # and the warm gives up on one after as long, so a visit that opened later was held up.
 HELD_UP_AFTER = 18.0
 
-ATTEMPTS = 4
+# One retry only: more would hide a worker that takes over just some of the time.
+ATTEMPTS = 2
 
 
 @pytest.fixture(scope='module')
@@ -55,11 +56,14 @@ def chrome() -> str:
 
 @pytest.fixture
 def make_build(tmp_path: Path) -> Callable[..., Dict[str, bytes]]:
-    """Builds the site. Each page shows a version, 'v1' unless `versions` says otherwise."""
+    """
+    Builds the site. Each page shows a version, 'v1' unless `versions` says otherwise.
+    `template` replaces the service worker template.
+    """
     script = re.search(r'<script>.*?</script>', REAL_HEAD.read_text(encoding='utf-8'), re.DOTALL).group(0)
     count = 0
 
-    def _build(versions: Dict[str, str]) -> Dict[str, bytes]:
+    def _build(versions: Dict[str, str], template: Path = REAL_TEMPLATE) -> Dict[str, bytes]:
         nonlocal count
         count += 1
         root = tmp_path / f'build-{count}'
@@ -70,7 +74,7 @@ def make_build(tmp_path: Path) -> Callable[..., Dict[str, bytes]]:
                 f'<!doctype html><html><head><meta charset="utf-8"><title>{page}</title>'
                 f'<link rel="stylesheet" href="/recipes/style.css">{script}</head>'
                 f'<body>{page} {versions.get(page, "v1")}</body></html>', encoding='utf-8')
-        build(root, REAL_TEMPLATE)
+        build(root, template)
         return load_site(root)
 
     return _build
@@ -106,12 +110,19 @@ def everything(version: str) -> Dict[str, str]:
 
 
 def open_first_build(session: Session) -> None:
-    """The first launch, up to where every page is saved and the open page is under the worker."""
+    """The first launch, up to where every page is saved and the open page is settled under the worker."""
     session.browser.go('')
     session.wait_opened('', since=0)
     session.wait_warm()
     session.visit('p00.html')
     session.wait_controlled()
+    # The page asks once its own look for a new build is over. A build deployed before that
+    # could be missed: the browser does not start a second look during the first.
+    wait_warm_requested(session)
+
+
+def wait_warm_requested(session: Session) -> None:
+    session.wait_until('the page to ask for the warm', lambda: session.browser.run('window.__sent.includes("WARM_PAGES")'))
 
 
 def pages_requested(session: Session, since: int) -> Iterable[str]:
@@ -151,8 +162,7 @@ def test_the_warm_saves_every_page_once(make_build, run):
                 session.browser.command('ServiceWorker.stopAllWorkers')
             before = len(session.server.requests)
             session.visit(page)
-            session.wait_until('the page to ask for the warm',
-                               lambda: session.browser.run('window.__sent.includes("WARM_PAGES")'))
+            wait_warm_requested(session)
             # A repeated warm would send its first requests at once.
             time.sleep(1)
             assert pages_requested(session, before) == [page]
@@ -186,6 +196,54 @@ def test_opening_the_page_whose_warm_request_hangs(make_build, run):
         assert waited < HELD_UP_AFTER, f'the visit waited for the hung warm request ({waited:.1f} s)'
         assert not warm_request.finished
         assert len(session.server.requests_for('p09.html')) == 2
+
+    run(make_build({}), scenario)
+
+
+def test_hung_warm_requests_do_not_stop_the_warm(make_build, run, tmp_path):
+    source, count = re.subn(r'^const WARM_FETCH_TIMEOUT_MS = \d+;$', 'const WARM_FETCH_TIMEOUT_MS = 3000;',
+                            REAL_TEMPLATE.read_text(encoding='utf-8'), flags=re.MULTILINE)
+    assert count == 1, 'WARM_FETCH_TIMEOUT_MS was not found in the template'
+    template = tmp_path / 'short_timeout.js'
+    template.write_text(source, encoding='utf-8')
+    # One for each of the warm's parallel fetches, so that nothing is left to do the rest
+    # unless they are given up on.
+    hung = ['p02.html', 'p03.html', 'p04.html', 'p05.html']
+
+    def scenario(session: Session) -> None:
+        session.server.hold(lambda page: page in hung)
+        session.browser.go('')
+        session.wait_opened('', since=0)
+        session.wait_until('the warm to save the other pages', lambda: session.unsaved_pages() == hung)
+        assert sorted(request.page for request in session.server.held()) == hung
+
+    run(make_build({}, template), scenario)
+
+
+def test_the_warm_starts_nothing_while_a_page_is_being_opened(make_build, run):
+    def scenario(session: Session) -> None:
+        # The warm's first requests are held, and then the visit, which must be the only one
+        # still waiting when the warm could go on.
+        warm = session.server.hold(lambda page: page != 'index.html')
+        session.browser.go('')
+        session.wait_opened('', since=0)
+        session.wait_until('all the parallel warm requests', lambda: len(session.server.held()) == 4)
+
+        session.server.hold(lambda page: page == 'p15.html')
+        opened = len(session.browser.opened)
+        session.browser.tap('p15.html')
+        session.wait_until('the visit to reach the server', lambda: session.server.requests_for('p15.html'))
+        before = len(session.server.requests)
+
+        warm.set()
+        session.wait_until('the warm requests to be answered', lambda: len(session.server.unanswered()) == 1)
+        # The next ones would follow at once.
+        time.sleep(1)
+        assert pages_requested(session, before) == []
+
+        session.server.release()
+        assert session.wait_opened('p15.html', opened) == 'p15.html v1'
+        session.wait_warm()
 
     run(make_build({}), scenario)
 

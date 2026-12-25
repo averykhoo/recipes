@@ -33,6 +33,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
 from http.server import ThreadingHTTPServer
@@ -47,6 +48,7 @@ from urllib.parse import unquote
 from urllib.parse import urlsplit
 
 from scripts.annotations import annotate
+from scripts.annotations import without_commands
 
 # --- Configuration ---
 
@@ -161,6 +163,7 @@ class SiteServer:
         self._connections: Set[socket.socket] = set()
         self._should_hold: Callable[[str], bool] = lambda page: False
         self._released = threading.Event()
+        self._holds: List[threading.Event] = [self._released]
         self._up = True
 
         site = self
@@ -249,16 +252,25 @@ class SiteServer:
         self._journal.add('server', '--- a new build is deployed ---')
         self.files = files
 
-    def hold(self, should_hold: Callable[[str], bool]) -> None:
-        """Holds each later page request that `should_hold` picks, until `release` is called."""
+    def hold(self, should_hold: Callable[[str], bool]) -> threading.Event:
+        """
+        Holds each later page request that `should_hold` picks, until `release` is called.
+
+        Requests held already stay held.
+
+        :return: an event that, when set, answers the requests held by this call alone
+        """
         with self._lock:
             self._should_hold = should_hold
             self._released = threading.Event()
+            self._holds.append(self._released)
+            return self._released
 
     def release(self) -> None:
         with self._lock:
             self._should_hold = lambda page: False
-            self._released.set()
+            for released in self._holds:
+                released.set()
 
     def requests_for(self, page: str) -> List[PageRequest]:
         return [request for request in list(self.requests) if request.page == page]
@@ -584,9 +596,7 @@ class Browser:
             controlled: !!navigator.serviceWorker.controller,
         }))''', timeout=5)
 
-    def close(self) -> None:
-        if self._devtools:
-            self._devtools.close()
+    def _kill(self) -> None:
         if self._process:
             if os.name == 'posix':
                 try:
@@ -597,6 +607,15 @@ class Browser:
                 subprocess.run(['taskkill', '/PID', str(self._process.pid), '/T', '/F'], stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, check=False)
             self._process.wait(STEP_TIMEOUT)
+
+    def close(self) -> None:
+        """Stops the browser and removes its profile. Trouble with that is printed, not raised."""
+        if self._devtools:
+            self._devtools.close()
+        try:
+            self._kill()
+        except (OSError, subprocess.SubprocessError) as err:
+            print(f'Could not stop the browser: {err}', file=sys.stderr)
 
         # Windows lets go of a killed process's files a moment later.
         for _ in range(100):
@@ -622,20 +641,22 @@ class Session:
             self.browser = Browser(executable, self.server.origin, self.journal)
         except Exception as err:
             err.evidence = ('', self.journal.tail())
-            print(self.journal.tail())
+            print(without_commands(self.journal.tail()))
             self.server.go_down()
             raise
 
     def __enter__(self) -> 'Session':
         return self
 
-    def __exit__(self, kind: Any, error: Any, traceback: Any) -> None:
+    def __exit__(self, kind: Any, error: Any, trace: Any) -> None:
         try:
             if isinstance(error, Exception) and not isinstance(error, NewWorkerLeftWaiting):
                 self._report(error)
         finally:
-            self.browser.close()
-            self.server.go_down()
+            try:
+                self.browser.close()
+            finally:
+                self.server.go_down()
 
     def _report(self, error: Exception) -> None:
         """Prints what happened, and leaves the core of it on the error for an annotation."""
@@ -648,9 +669,7 @@ class Session:
                f'tab history:         {[page.page for page in self.browser.opened]}')
         error.evidence = (now, self.journal.tail())
         print('--- service worker check failed: what happened ---')
-        print(self.journal.tail())
-        print(now)
-        print(f'browser output:\n{self.browser.output()}')
+        print(without_commands(f'{self.journal.tail()}\n{now}\nbrowser output:\n{self.browser.output()}'))
         print('--- end ---', flush=True)
 
     def wait_until(self, what: str, ready: Callable[[], Any], timeout: float = STEP_TIMEOUT) -> Any:
@@ -779,7 +798,8 @@ def read_manifest(files: Dict[str, bytes]) -> List[str]:
 def page_title(source: bytes) -> str:
     """A page's title as the browser reports it."""
     match = re.search(r'<title[^>]*>(.*?)</title>', source.decode('utf-8'), re.DOTALL | re.IGNORECASE)
-    return ' '.join(html.unescape(match.group(1)).split()) if match else ''
+    # Browsers collapse ASCII whitespace only, so a non-breaking space stays as it is.
+    return re.sub(r'[ \t\n\f\r]+', ' ', html.unescape(match.group(1))).strip(' ') if match else ''
 
 
 def pick_offline_pages(files: Dict[str, bytes], manifest: List[str]) -> List[str]:
@@ -819,7 +839,7 @@ def check_built_site(site_dir: Path, executable: str) -> None:
             expected = page_title(files[unquote(page)])
             if title != expected:
                 raise CheckFailed(f'With the server down, {page} opened as {title!r} instead of {expected!r}')
-            print(f'Opened with the server down, never visited before: {page}')
+            print(without_commands(f'Opened with the server down, never visited before: {page}'))
 
 
 def main() -> None:
@@ -840,8 +860,8 @@ def main() -> None:
         annotate('error', 'Built site browser check', f'{type(err).__name__}: {err}',
                  *getattr(err, 'evidence', ()))
         if not isinstance(err, CheckFailed):
-            raise
-        sys.exit(f'FAIL: {err}')
+            print(without_commands(traceback.format_exc()), file=sys.stderr)
+        sys.exit(without_commands(f'FAIL: {err}'))
     print('The built site works offline.')
 
 
