@@ -4,12 +4,26 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
-## 2026-12-26c · kind: open
+## 2026-12-26c · kind: close
 
-- **opened:** 2026-12-26T22:13:00+08:00 by claude-code/opus-5.6
 - **continues:** 2026-12-26b
+- **rows:** ASK-4 (granted: push)
+- **receipts:**
+  - guards: whole: 547 passed in 47.70s; lint: clean; whole gate last green at
+    g1/code:6be3c88f6032e1b2 (commit fd050ab, 2026-12-26T22:13:40+08:00)
+  - read: pineapple sauce recipe, procedures § Push and CI
+  - granted: ASK-4
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-21b
+- **summary** (the owner digest):
+  - ASK-4 owner's words: "Link to it from the other ham sauce recipe, then yes push"
+  - Added in-progress/apple-sauce-for-ham.md, linked from in-progress/pineapple-sauce-for-ham.md
+    (fd050ab).
+  - 0 accepted silently; no agent decision records made.
+  - Push to master requested; CI verdict owed.
+- **Still owed:**
+  - CI verdict and live-site check for the push to master
 - **start head:** abbf1f601274d462bec06a562f148f67842fe2bb
-- **granted:** ASK-4
 
 ---
 
