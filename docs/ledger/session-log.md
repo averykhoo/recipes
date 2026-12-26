@@ -4,12 +4,29 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
-## 2026-12-26d · kind: open
+## 2026-12-26d · kind: close
 
-- **opened:** 2026-12-26T22:28:26+08:00 by claude-code/opus-5.6
 - **continues:** 2026-12-26c
+- **rows:** ASK-5 (granted: push)
+- **receipts:**
+  - guards: whole: 547 passed in 44.08s; lint: clean; whole gate last green at
+    g1/code:6be3c88f6032e1b2 (commit 3f692d1, 2026-12-26T22:28:35+08:00)
+  - read: pineapple sauce recipe
+  - granted: ASK-5
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-21b
+  - ci: fa439fd: green, https://github.com/averykhoo/recipes/actions/runs/51959664817; live site
+    checked, all pass
+- **summary** (the owner digest):
+  - ASK-5 owner's words: "Okay" (to rewording the ham short-cut line without the name, commit and
+    push)
+  - Reworded one line in in-progress/pineapple-sauce-for-ham.md (3f692d1); the old wording stays in
+    git history.
+  - 0 accepted silently; no agent decision records made.
+  - Push to master requested; CI verdict owed.
+- **Still owed:**
+  - CI verdict and live-site check for the push to master
 - **start head:** fa439fd668da7fa7621d32a999c5c2e6b792261a
-- **granted:** ASK-5
 
 ---
 
