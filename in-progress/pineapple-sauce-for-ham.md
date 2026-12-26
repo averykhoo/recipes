@@ -49,7 +49,7 @@ See also: [apple sauce for ham](./apple-sauce-for-ham.md)
 
 # QUICK & EASY LEG OF HAM
 
-Catherine's short-cut, Dec-2010
+Short-cut version, Dec-2010
 
 ## Ingredients
 
