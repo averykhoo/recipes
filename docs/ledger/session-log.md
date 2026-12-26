@@ -4,6 +4,27 @@ Append-only, newest first, one entry per session (FRAMEWORK §7.1).
 
 ---
 
+## 2026-12-26b · kind: close
+
+- **rows:** none (one recipe added, no board item)
+- **receipts:**
+  - guards: not run: no commit of this session touched the scope; lint run before close; whole gate
+    last green at g1/code:4c9917bdf6daee25 (commit 49ea28d, 2026-12-26T01:38:50+08:00)
+  - read: orient, sibling ham recipes, procedures runbook
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-21b
+  - ci: 682a7b7: green, https://github.com/averykhoo/recipes/actions/runs/51824069160
+- **summary** (the owner digest):
+  - Owner asked: "Help add this recipe to the in progress folder, rewrite slightly so it makes sense
+    as a recipe": wrote in-progress/apple-sauce-for-ham.md, left uncommitted.
+  - 0 accepted silently; no agent decision records made.
+- **Still owed:**
+  - commit and push of in-progress/apple-sauce-for-ham.md, when the owner asks
+  - live-site check for the push of 682a7b7
+- **start head:** 682a7b79216ccacb8de01c3f7d702a7b1b372c7c
+
+---
+
 ## 2026-12-26a · kind: foreign
 
 - **commits:** e03e78c Claude: added the lunch menus for 2027-01-23 and 2027-01-24
