@@ -1,5 +1,6 @@
 # Pineapple sauce for ham
 
+See also: [apple sauce for ham](./apple-sauce-for-ham.md)
 
 ## Ingredients
 
